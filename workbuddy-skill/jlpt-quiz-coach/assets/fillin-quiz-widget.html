@@ -1,0 +1,148 @@
+<h2 class="sr-only">日语翻译答题卡，每题一句中文，写出日文；交卷后由模型批改，页面不含答案</h2>
+<style>
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+.jq-item{padding:14px 0;border-top:0.5px solid var(--color-border-tertiary);}
+.jq-item:first-of-type{border-top:none;padding-top:4px;}
+.jq-in{width:100%;box-sizing:border-box;font-size:14px;font-family:inherit;line-height:1.5;padding:9px 10px;}
+.jq-sub{font-family:inherit;font-size:13px;padding:9px 14px;cursor:pointer;}
+.jq-num{width:20px;height:20px;border-radius:50%;background:var(--color-background-secondary);color:var(--color-text-secondary);font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none;}
+</style>
+<div style="background: var(--color-background-primary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); padding: 1rem 1.25rem; max-width: 640px;">
+  <div style="display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:4px;">
+    <p style="margin:0; font-size:15px; font-weight:500;" id="jq-title">练习</p>
+    <p style="margin:0; font-size:12px; color:var(--color-text-tertiary);" id="jq-count">0 / 0 已填</p>
+  </div>
+  <p style="margin:0 0 4px; font-size:12px; color:var(--color-text-tertiary); line-height:1.6;" id="jq-sub">不会的题留空，直接交卷。</p>
+  <div id="jq-list"></div>
+  <div style="margin-top:14px; padding-top:12px; border-top:0.5px solid var(--color-border-tertiary);">
+    <button class="jq-sub" id="jq-submit">交卷，由模型逐题批改</button>
+    <p id="jq-msg" style="display:none; margin:8px 0 0; font-size:12px; line-height:1.6; color:var(--color-text-secondary);"></p>
+  </div>
+</div>
+<script>
+(function(){
+  var QUIZ={
+    title:"",
+    sub:"",
+    material:"",
+    round:"",
+    instruction:"",
+    items:[
+      {src:"", ph:""}
+    ]
+  };
+
+  var ITEMS=QUIZ.items||[];
+  var INSTRUCTION=QUIZ.instruction||"以上是本次答卷，请按中→日翻译逐题判定，给错因与更自然说法，最后问是否导出 Anki 文本。";
+
+  var list=document.getElementById("jq-list");
+  var cntEl=document.getElementById("jq-count");
+  var msgEl=document.getElementById("jq-msg");
+  var inputs=[];
+  var submitted=false;
+  document.getElementById("jq-title").textContent=QUIZ.title||"练习";
+  document.getElementById("jq-sub").textContent=QUIZ.sub||"";
+
+  function updateCount(){
+    var n=0;
+    for(var i=0;i<inputs.length;i++){ if(inputs[i].value.trim()) n++; }
+    cntEl.textContent=n+" / "+ITEMS.length+" 已填";
+  }
+  function flash(t){ msgEl.style.display="block"; msgEl.textContent=t; }
+  function copy(t){
+    try{
+      var ta=document.createElement("textarea");
+      ta.value=t; ta.style.cssText="position:absolute; left:-9999px;";
+      document.body.appendChild(ta); ta.select();
+      var ok=document.execCommand("copy");
+      document.body.removeChild(ta);
+      if(ok) return true;
+      if(navigator.clipboard){ navigator.clipboard.writeText(t); return true; }
+      return false;
+    }catch(e){ return false; }
+  }
+
+  ITEMS.forEach(function(q,i){
+    var wrap=document.createElement("div");
+    wrap.className="jq-item";
+    var head=document.createElement("div");
+    head.style.cssText="display:flex; align-items:center; gap:8px; margin-bottom:6px;";
+    var num=document.createElement("span");
+    num.className="jq-num"; num.textContent=(i+1);
+    head.appendChild(num);
+
+    var src=document.createElement("p");
+    src.style.cssText="margin:0 0 8px; font-size:15px; line-height:1.65;";
+    src.textContent=q.src;
+
+    var inp=document.createElement("input");
+    inp.className="jq-in"; inp.type="text"; inp.placeholder=q.ph||"在这里输入日文";
+    inp.addEventListener("input",updateCount);
+    inp.addEventListener("keydown",function(e){
+      if(e.key==="Enter"){
+        e.preventDefault();
+        if(i+1<inputs.length) inputs[i+1].focus();
+      }
+    });
+
+    wrap.appendChild(head); wrap.appendChild(src); wrap.appendChild(inp);
+    list.appendChild(wrap);
+    inputs.push(inp);
+  });
+
+  var MAX=480;
+  function answerLines(){
+    var lines=["【答卷】"+(QUIZ.material||"")+(QUIZ.round?(" · "+QUIZ.round):"")];
+    ITEMS.forEach(function(q,i){
+      var v=inputs[i].value.trim();
+      lines.push((i+1)+". "+(v?v:"（未答）"));
+    });
+    return lines;
+  }
+  function payload(){
+    var lines=answerLines();
+    lines.push("");
+    lines.push(INSTRUCTION);
+    return lines.join("\n");
+  }
+  function sendText(t){
+    if(typeof window.sendPrompt==="function"){ window.sendPrompt(t); return true; }
+    if(typeof parent!=="undefined" && parent && typeof parent.sendPrompt==="function"){ parent.sendPrompt(t); return true; }
+    return false;
+  }
+  function sendAll(){
+    var text=payload();
+    if(text.length<=MAX) return sendText(text)?1:0;
+    var lines=answerLines();
+    var chunks=[], cur=[], size=0, limit=MAX-24;
+    for(var i=0;i<lines.length;i++){
+      var add=lines[i].length+1;
+      if(size+add>limit && cur.length){ chunks.push(cur.join("\n")); cur=[]; size=0; }
+      cur.push(lines[i]); size+=add;
+    }
+    if(cur.length) chunks.push(cur.join("\n"));
+    var sent=0;
+    for(var j=0;j<chunks.length;j++){
+      if(sendText("【答卷 "+(j+1)+"/"+chunks.length+"】\n"+chunks[j])) sent++;
+    }
+    return sent===chunks.length?chunks.length:0;
+  }
+  function lock(){
+    submitted=true;
+    for(var i=0;i<inputs.length;i++){ inputs[i].disabled=true; }
+    document.getElementById("jq-submit").disabled=true;
+    document.getElementById("jq-submit").textContent="已交卷";
+  }
+  document.getElementById("jq-submit").onclick=function(){
+    if(submitted) return;
+    var sent=sendAll();
+    if(sent){
+      lock();
+      flash(sent>1?("已交卷，分 "+sent+" 段发送，等批改结果。"):"已交卷，等批改结果。");
+    } else {
+      flash(copy(payload())?"当前环境不能直接发送，答案已复制，粘贴到输入框发送即可。":"复制失败，请手动选中答案后发送。");
+    }
+  };
+  updateCount();
+})();
+</script>
