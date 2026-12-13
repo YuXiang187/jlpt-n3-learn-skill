@@ -29,7 +29,7 @@ Gemini Notebook 添加来源：
 
 ## Workbuddy
 
-将 [workbuddy-skill/jlpt-quiz-coach/](workbuddy-skilljlpt-quiz-coach/) 技能添加到 Workbuddy
+将 [workbuddy-skill/jlpt-quiz-coach/](workbuddy-skill/jlpt-quiz-coach/) 技能添加到 Workbuddy
 
 选择一个包含 OriginNote/ 笔记的工作区，然后调用技能即可开始练习：
 
