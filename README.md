@@ -1,6 +1,6 @@
 # jlpt-n3-learn-skill
 
-日语 N5-N3 语法学习工作流：Gemini Notebook 讲课，WorkBuddy 闭卷测，错题进 Anki。
+日语 N5-N3 语法学习工作流：Gemini Notebook 讲课复习，WorkBuddy 闭卷测，错题进 Anki。
 
 注意：
 
@@ -12,22 +12,18 @@
 
 添加两个来源：
 
-- [gemini-notebook-skill/SKILL.md](gemini-notebook-skill/SKILL.md)
+- [gemini-notebook-skill/learn/SKILL.md](gemini-notebook-skill/learn/SKILL.md)
 - 一篇笔记，比如 [OriginNote/22.授受表达.md](OriginNote/22.授受表达.md)
 
 开始学习：
 
 ```
-使用SKILL.md技能，教会我22，一条一条语法教学
+使用SKILL.md技能，教会我22
 ```
 
-某条不熟：
+讲一条，练一轮，批完停。
 
-```
-这个语法不熟，继续测试，不要进入下一个语法
-```
-
-一次只加一篇笔记。第二句提示词别省，不然模型讲完一条会自己往下走。
+想巩固就说「再来一轮」，准备好了就说「进入下一条」。
 
 | ![g1](image/g1.png) | ![g2](image/g2.png) | ![g3](image/g3.png) |
 |---|---|---|
@@ -35,42 +31,35 @@
 
 ## 测：WorkBuddy
 
-把 [workbuddy-skill/jlpt-quiz-coach/](workbuddy-skill/jlpt-quiz-coach/) 整个目录装进 `~/.workbuddy/skills/`，在包含 `OriginNote/` 的工作区里调用。
-
-调用一律以 `/jlpt-quiz-coach` 开头，这一段是调技能，斜杠后面才是你要练的内容：
+把 [jlpt-quiz-coach](workbuddy-skill/jlpt-quiz-coach/) 整个目录放进 `~/.workbuddy/skills/`，打开包含 `OriginNote/` 的工作区。
 
 ```
 /jlpt-quiz-coach 用43出题
-/jlpt-quiz-coach 考我第5课
-/jlpt-quiz-coach 这次不要造句，考量词读音
+/jlpt-quiz-coach 用22-30出题
+/jlpt-quiz-coach 用8考量词读音
 ```
 
-| 斜杠后面说什么 | 走哪条 | 出什么题 |
-|---|---|---|
-| 篇号、关键词、笔记里的一句原文 | 笔记模式（默认） | 读那篇笔记抽考点，6 道中译日 |
-| 只给教材课次或语法点 | 自由模式 | 按 `curriculum.md` 定范围，5-6 道 |
-| 「不要造句，考量词读音」 | 词汇拼写 | 10-12 道写假名 |
+中译日默认一轮共 6 题。点名考读音时默认 10–12 题，写假名。题量可以指定。
 
-不点名默认笔记模式。题量可以点名，比如「出15题」。
+答题卡不显示考点、提示或答案。交卷后逐题批改并标出笔记出处。「再来一轮」沿用笔记范围。
 
-流程：
-
-1. 弹出闭卷答题卡，只有中文句和输入框，没有考点、提示、答案。
-2. 点交卷，答卷自动发进对话。题多会分 2 段，看到 `1/2`、`2/2` 是正常的。
-3. 逐题批改：判定（1 / 0.5 / 0）→ 错因 → 更自然说法 → 迁移规则，标注笔记出处。
-4. 批完给一张考点清单，用来翻回笔记复盘。
-
-重复测试回复「再来一轮」，考点会换语境重出。
-
-错题：本轮有错或半对时，批改末尾问一次要不要出 Anki 文本。要就给一个代码块，存成 `.txt`，Anki 文件 → 导入，笔记类型用内置 Basic，分隔符 Tab，勾选允许 HTML。全对不问。
+长答卷可能分段发送。页面提示已复制时，把答卷粘贴回当前对话发送。
 
 | ![w1](image/w1.png) | ![w2](image/w2.png) | ![w3](image/w3.png) |
 |---|---|---|
 | 出题页面 | 交卷页面 | 批改页面 |
 
-## 边界
+## 复习：Gemini Notebook
 
-- 题型只有两种：中译日造句、词汇读音拼写。不出填空、选择、日译中、改错。
-- **不涉及 N3 阅读和听力。** 这两块没有笔记，技能也只练输出。阅读（指示词指代、段落主旨、信息检索）和听力（即时应答、课题理解、ポイント理解）得另外找材料。
-- 不记进度、不排复习日期、不建错题本。测哪篇、什么时候复习，自己定。
-- 只考笔记里有的语法，笔记没讲的不会出。
+添加来源：
+
+- [gemini-notebook-skill/review/SKILL.md](gemini-notebook-skill/review/SKILL.md)
+- 一些笔记，比如编号 [22](OriginNote/22.授受表达.md) 到 [29](OriginNote/29.条件与限定表达.md) 的八篇
+
+```
+使用SKILL.md技能，复习22-29
+```
+
+默认随机抽 6 道中译日，每题句末只给一个日语语法提示。只写译文就可以。
+
+语法注意点写了就批改，留空不扣分，批改时会一起回顾。
